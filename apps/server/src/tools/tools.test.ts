@@ -843,3 +843,47 @@ it("checks a drafted degree plan and audit gaps through tool_call without changi
     await store.close();
   }
 });
+
+it("projects numeric 4.0-scale grades for UW Seattle through simulate_cgpa", async () => {
+  const store = createSqliteSemesterStore({ dataDir: makeTempDir() });
+  const tool = HAYZEN_TOOLS.find((t) => t.name === "simulate_cgpa")!;
+  try {
+    await store.updateSettings({ universityId: "washington" });
+    await store.applyBrightspaceSync({
+      universityId: "washington",
+      lmsDriver: "canvas_lms",
+      courses: [
+        {
+          id: "course_canvas_washington_1" as CourseId,
+          universityId: "washington",
+          code: "INFO 200",
+          name: "Synthetic Foundations",
+          term: "Autumn 2026",
+          color: "moss",
+        },
+      ],
+      assessments: [],
+      announcements: [],
+      sources: [],
+      proposedChanges: [],
+      syncedAt: "2026-10-01T12:00:00Z",
+    });
+    const input = tool.inputSchema.parse({
+      plannedCourses: [
+        { credits: 5, expectedGrade: "4" },
+        { credits: 5, expectedGrade: "3.70" },
+        { credits: 2, expectedGrade: "0" },
+      ],
+    });
+    const result = await tool.execute(input, store);
+    expect(tool.description).toContain("4.0");
+    expect(result.data).toMatchObject({
+      gpaScale: 4,
+      projectedGpa: 3.21,
+      projectedTotalCredits: 10,
+      unmappedGrades: [],
+    });
+  } finally {
+    await store.close();
+  }
+});

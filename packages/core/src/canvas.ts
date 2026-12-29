@@ -13,7 +13,11 @@ import type {
   SourceId,
   UniversityId,
 } from "@hayzen/contracts";
-import { extractCourseCode, extractLevelLetterCourseCode } from "./courses.js";
+import {
+  extractCourseCode,
+  extractLeadingThreeDigitCourseCode,
+  extractLevelLetterCourseCode,
+} from "./courses.js";
 import { stripHtml, validateIsoDate } from "./html-text.js";
 import { isSupportedTimezone, parseDueAt } from "./time.js";
 
@@ -189,6 +193,7 @@ interface CanvasContext {
   readonly timeZone: string;
   readonly skipTerms?: ReadonlyArray<string>;
   readonly courseLevelLetter?: boolean;
+  readonly leadingThreeDigitCode?: boolean;
 }
 
 function gradePercent(score: number | undefined, outOf: number | undefined): number | null {
@@ -236,6 +241,7 @@ export function parseCanvasCourses(data: unknown, context: CanvasContext): Canva
           code:
             (courseCode &&
               ((context.courseLevelLetter && extractLevelLetterCourseCode(courseCode)) ||
+                (context.leadingThreeDigitCode && extractLeadingThreeDigitCourseCode(courseCode)) ||
                 extractCourseCode(courseCode))) ||
             courseCode?.slice(0, 40) ||
             `Canvas ${id}`,

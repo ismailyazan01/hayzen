@@ -159,6 +159,19 @@ export function extractLevelLetterCourseCode(text: string): string | null {
   return m ? `${m[1]} ${m[2]}`.toUpperCase() : null;
 }
 
+const LEADING_THREE_DIGIT_CODE_RE =
+  /^\s*([A-Z][A-Z&]{1,7}|[A-Z][A-Z&]{0,5}\s+[A-Z][A-Z&]{0,5})\s+(\d{3})(?=$|[^A-Za-z0-9])/;
+
+/**
+ * Extract a leading subject and three-digit course number, including spaced, ampersand, longer, or
+ * otherwise filtered subjects (UW: `"Q SCI 381 A"`, `"L ARCH 300 A"`, `"INFO 200 A"`, `"E E 215 A"`).
+ * Used only for schools whose manifest sets `leadingThreeDigitCode`.
+ */
+export function extractLeadingThreeDigitCourseCode(text: string): string | null {
+  const m = text.match(LEADING_THREE_DIGIT_CODE_RE);
+  return m ? `${m[1]!.replace(/\s+/g, " ")} ${m[2]}` : null;
+}
+
 /** Letters, then five digits with an optional designation letter; a glued lab or section is left out. */
 const FIVE_DIGIT_CODE_RE =
   /(?:^|[^A-Za-z0-9])([A-Z]{2,5})[\s_-]?(\d{5}(?:[A-Z](?=(?:[A-Z]\d*[A-Z]?)?(?:$|[^A-Za-z0-9]))|(?=(?:[A-Z]\d+[A-Z]?)?(?:$|[^A-Za-z0-9]))))/g;

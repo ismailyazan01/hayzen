@@ -1,8 +1,8 @@
 import type { TranscriptCourse } from "@hayzen/contracts";
 import { describe, expect, it } from "vitest";
 import { parseCanvasCourses } from "./canvas.js";
-import { computeCgpaSummary, simulateCgpa } from "./cgpa.js";
-import { selectCurrentTermCourses } from "./courses.js";
+import { computeCgpaSummary, isFailingGrade, simulateCgpa } from "./cgpa.js";
+import { findCourseByCode, selectCurrentTermCourses } from "./courses.js";
 import { parsePeopleSoftCourseHistory } from "./peoplesoft.js";
 import {
   getUniversity,
@@ -180,6 +180,27 @@ it("offers UW Seattle through Canvas with its numeric 4.0 scale and quarters", (
     unmappedGrades: ["0.6", "NS", "CR"],
   });
 
+  // Numerically equal forms ("4", "3", "0", "3.70") match the table without rounding invalid ones ("3.75").
+  expect(
+    simulateCgpa(
+      [],
+      [
+        { credits: 5, expectedGrade: "4" },
+        { credits: 5, expectedGrade: "3.70" },
+        { credits: 3, expectedGrade: "3" },
+        { credits: 2, expectedGrade: "0" },
+        { credits: 3, expectedGrade: "3.75" },
+      ],
+      uw.id,
+    ),
+  ).toMatchObject({
+    projectedGpa: 3.17,
+    projectedTotalCredits: 13,
+    unmappedGrades: ["3.75"],
+  });
+  expect(isFailingGrade("0", uw)).toBe(true);
+  expect(isFailingGrade("0.00", uw)).toBe(true);
+
   // Spring quarter is over by late July, unlike at a school whose Spring runs May to August.
   expect(["2027-04-10", "2027-07-20"].map((day) => running(uw, "Spring 2027", day))).toEqual([
     true,
@@ -188,7 +209,17 @@ it("offers UW Seattle through Canvas with its numeric 4.0 scale and quarters", (
   expect(running(uw, "Autumn 2026", "2026-10-10")).toBe(true);
 
   const courses = parseCanvasCourses(
-    ["MATH 126 A", "CSE 142 B", "E E 215 A"].map((course_code, i) => ({
+    [
+      "MATH 126 A",
+      "CSE 142 B",
+      "E E 215 A",
+      "Q SCI 381 A",
+      "L ARCH 300 A",
+      "INFO 200 A",
+      "POL S 202 A",
+      "FRENCH 101 A",
+      "EDC&I 201 A",
+    ].map((course_code, i) => ({
       id: i + 1,
       course_code,
       name: "Synthetic Course",
@@ -196,7 +227,35 @@ it("offers UW Seattle through Canvas with its numeric 4.0 scale and quarters", (
     })),
     { ...uw.lms, universityId: uw.id },
   );
-  expect(courses.map((c) => c.course.code)).toEqual(["MATH 126", "CSE 142", "E E 215 A"]);
+  expect(courses.map((c) => c.course.code)).toEqual([
+    "MATH 126",
+    "CSE 142",
+    "E E 215",
+    "Q SCI 381",
+    "L ARCH 300",
+    "INFO 200",
+    "POL S 202",
+    "FRENCH 101",
+    "EDC&I 201",
+  ]);
+  expect(
+    findCourseByCode(
+      courses.map((c) => c.course),
+      "INFO 200",
+    )?.code,
+  ).toBe("INFO 200");
+  expect(
+    findCourseByCode(
+      courses.map((c) => c.course),
+      "L ARCH 300",
+    )?.code,
+  ).toBe("L ARCH 300");
+  expect(
+    findCourseByCode(
+      courses.map((c) => c.course),
+      "E E 215",
+    )?.code,
+  ).toBe("E E 215");
   expect(courses[0]?.tz).toBe("America/Los_Angeles");
 });
 

@@ -99,7 +99,7 @@ To connect later, or to sign in again:
    At the **University of Washington (Seattle)**, sign in with your UW NetID. Hayzen syncs:
    - **Canvas** (`canvas.uw.edu`) — active courses, assignment deadlines, your submissions and released grades, and announcements
 
-   Your MyUW schedule, exams and official grades, and your degree audit, do not sync yet. UW has no campus-wide percentage scale, so Hayzen shows percentages without converting them to a grade. GPA projections use UW's numeric grades (4.0 to 0.7, and 0.0).
+   Your MyUW schedule, exams and official grades, and your degree audit, do not sync yet. UW has no campus-wide percentage scale, so Hayzen shows percentages without converting them to a grade. GPA projections use UW's undergraduate numeric grades (4.0 to 0.7, and 0.0).
 
 ### Import a York timetable
 

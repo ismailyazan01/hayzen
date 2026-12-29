@@ -28,6 +28,8 @@ export interface CanvasDriverConfig {
   readonly skipTerms?: ReadonlyArray<string>;
   /** Four-digit course numbers end in a level letter that is part of the code (Ontario Tech: "CSCI 1060U"). */
   readonly courseLevelLetter?: boolean;
+  /** Leading subject (including spaces or longer abbreviations) plus a three-digit number (UW: "Q SCI 381", "E E 215"). */
+  readonly leadingThreeDigitCode?: boolean;
 }
 
 export interface MoodleDriverConfig {
@@ -880,6 +882,7 @@ const BUILTIN_UNIVERSITIES: Record<string, UniversityProfile> = Object.assign(
         driver: "canvas_lms",
         origin: "https://canvas.uw.edu",
         timeZone: "America/Los_Angeles",
+        leadingThreeDigitCode: true,
       },
       // No `sis` or `audit`: MyUW and MyPlan are UW's own systems, which no driver reads.
     },

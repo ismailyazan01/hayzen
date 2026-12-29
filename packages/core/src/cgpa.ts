@@ -36,6 +36,10 @@ function percentGrade(grade: string, percentGrades: PercentGrades): number | und
   return m && Number(m[1]) <= 100 ? Number(m[1]) : undefined;
 }
 
+const NUMERIC_GRADE_RE = /^\d+(?:\.\d+)?$/;
+const sameNumericGrade = (a: string, b: string): boolean =>
+  NUMERIC_GRADE_RE.test(a) && NUMERIC_GRADE_RE.test(b) && Number(a) === Number(b);
+
 /** Convert a final grade to the value that counts toward the school's average. */
 export function finalGradePoints(
   rawGrade: string,
@@ -48,6 +52,11 @@ export function finalGradePoints(
   if (Object.hasOwn(rules.gradePoints, grade)) {
     const pts = rules.gradePoints[grade];
     return Number.isFinite(pts) ? pts : undefined;
+  }
+  if (NUMERIC_GRADE_RE.test(grade)) {
+    for (const [key, pts] of Object.entries(rules.gradePoints)) {
+      if (sameNumericGrade(key, grade)) return Number.isFinite(pts) ? pts : undefined;
+    }
   }
   const percent = percentGrade(grade, rules.percentGrades);
   return percent === undefined
@@ -64,7 +73,13 @@ export function isFailingGrade(
   },
 ): boolean {
   const grade = rawGrade.trim().toUpperCase();
-  if ((rules.failingGrades ?? ["F"]).some((g) => g.toUpperCase() === grade)) return true;
+  if (
+    (rules.failingGrades ?? ["F"]).some((g) => {
+      const upper = g.toUpperCase();
+      return upper === grade || sameNumericGrade(upper, grade);
+    })
+  )
+    return true;
   const percent = percentGrade(grade, rules.percentGrades);
   return percent !== undefined && percent < rules.percentGrades!.passMark;
 }

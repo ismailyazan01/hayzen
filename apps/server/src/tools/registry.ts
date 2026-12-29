@@ -1171,7 +1171,7 @@ const BASE_TOOLS = [
   defineTool({
     name: "simulate_cgpa",
     description:
-      "Run Hayzen's deterministic CGPA projection calculator given hypothetical future/current course letter grades (e.g. 'A+', 'A', 'B+'), or numbers (e.g. '85') when the school's CGPA is out of 100. Never calculate CGPA manually.",
+      "Run Hayzen's deterministic CGPA projection calculator given hypothetical future/current grades on the school's scale: letter grades (e.g. 'A+', 'A', 'B+'), numeric 4.0-scale grades (e.g. '3.7', '4.0') where the school grades numerically, or percentage numbers (e.g. '85') when the school's CGPA is out of 100. Never calculate CGPA manually.",
     readOnly: true,
     inputSchema: z.object({
       plannedCourses: z
