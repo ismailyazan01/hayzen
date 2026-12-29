@@ -96,6 +96,11 @@ To connect later, or to sign in again:
 
    Your Workday Student timetable, official grades and academic progress do not sync yet. Projected letter grades and GPA use Bentley's undergraduate 4.0 scale (A from 95%, D- from 60%; no A+). A syllabus can set different ranges, so check each course's.
 
+   At the **University of Washington (Seattle)**, sign in with your UW NetID. Hayzen syncs:
+   - **Canvas** (`canvas.uw.edu`) — active courses, assignment deadlines, your submissions and released grades, and announcements
+
+   Your MyUW schedule, exams and official grades, and your degree audit, do not sync yet. UW has no campus-wide percentage scale, so Hayzen shows percentages without converting them to a grade. GPA projections use UW's numeric grades (4.0 to 0.7, and 0.0).
+
 ### Import a York timetable
 
 After connecting eClass, open **Calendar → Import York timetable → Read timetable from York**. Sign in if asked, then choose the session in Plot My Timetable. If the table does not appear, copy the nine columns from Course through Room above the visual grid and paste them into Hayzen. Choose **Review classes**.

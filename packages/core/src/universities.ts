@@ -144,8 +144,8 @@ export interface UniversityProfile {
   /** Subjects that count in neither the average nor the credits, so projections leave them out (Waterloo: PD). */
   readonly uncountedSubjects?: ReadonlyArray<string>;
   /**
-   * Semesters the school runs, for naming the next one (default: Winter, Summer and Fall). Listing both Winter and
-   * Spring means Spring runs May to August.
+   * Semesters the school runs, for naming the next one (default: Winter, Summer and Fall). Listing Winter and
+   * Spring without Summer means Spring runs May to August; a school on quarters lists all four.
    */
   readonly semesters?: ReadonlyArray<"Winter" | "Spring" | "Summer" | "Fall">;
   /**
@@ -307,6 +307,14 @@ const BENTLEY_GRADE_POINTS: Readonly<Record<string, number>> = {
   "D-": 0.7,
   F: 0,
 };
+
+/**
+ * UW gives numbers, not letters: 4.0 down to 0.7 in steps of 0.1, then 0.0 (0.1 to 0.6 become 0.0).
+ * https://www.washington.edu/students/gencat/front/Grading_Sys.html
+ */
+const UW_GRADE_POINTS: Readonly<Record<string, number>> = Object.fromEntries(
+  [...Array.from({ length: 34 }, (_, i) => (40 - i) / 10), 0].map((n) => [n.toFixed(1), n]),
+);
 
 /** Schools that round a final percentage to a whole number before converting it to a letter. */
 const ROUNDS_FINAL_PERCENT: ReadonlySet<string> = new Set(["uottawa", "tmu", "sheridan"]);
@@ -851,6 +859,30 @@ const BUILTIN_UNIVERSITIES: Record<string, UniversityProfile> = Object.assign(
       },
       // No `sis` or `audit`: Bentley runs Workday Student, which has no driver yet.
     },
+    washington: {
+      id: "washington",
+      name: "University of Washington (Seattle)",
+      shortName: "UW Seattle",
+      domain: "uw.edu",
+      portalName: "MyUW",
+      portalUrl: "https://my.uw.edu/",
+      gpaMaximum: 4,
+      courseExample: "MATH 126",
+      semesters: ["Winter", "Spring", "Summer", "Fall"],
+      // Canvas redirects straight to the UW NetID sign-in page.
+      ssoIdpHost: "idp.u.washington.edu",
+      // UW sets no campus-wide percentage scale; each instructor maps percentages to the 4.0 scale.
+      letterGrades: [],
+      gradePoints: UW_GRADE_POINTS,
+      // NS (not satisfactory) and NC (no credit) earn no credit and stay out of the GPA.
+      failingGrades: ["0.0", "NS", "NC"],
+      lms: {
+        driver: "canvas_lms",
+        origin: "https://canvas.uw.edu",
+        timeZone: "America/Los_Angeles",
+      },
+      // No `sis` or `audit`: MyUW and MyPlan are UW's own systems, which no driver reads.
+    },
   },
 );
 
@@ -1032,9 +1064,15 @@ export function listUniversitySummaries(): UniversityManifestSummary[] {
   });
 }
 
-/** A school with both Winter and Spring runs Spring from May to August; elsewhere it may start in January. */
+/**
+ * A school with Winter and Spring but no Summer runs Spring from May to August. Elsewhere it may start in January,
+ * and on quarters (all four listed) it ends in June.
+ */
 export function springStartsInMay(uni: UniversityProfile): boolean {
-  return Boolean(uni.semesters?.includes("Winter") && uni.semesters.includes("Spring"));
+  const { semesters } = uni;
+  return Boolean(
+    semesters?.includes("Winter") && semesters.includes("Spring") && !semesters.includes("Summer"),
+  );
 }
 
 /** Letter for a percentage, or null when the school has no common percentage cutoffs. */

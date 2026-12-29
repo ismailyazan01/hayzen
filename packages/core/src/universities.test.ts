@@ -1,10 +1,12 @@
 import type { TranscriptCourse } from "@hayzen/contracts";
 import { describe, expect, it } from "vitest";
+import { parseCanvasCourses } from "./canvas.js";
 import { computeCgpaSummary, simulateCgpa } from "./cgpa.js";
 import { selectCurrentTermCourses } from "./courses.js";
 import { parsePeopleSoftCourseHistory } from "./peoplesoft.js";
 import {
   getUniversity,
+  isSessionLmsHomeUrl,
   listUniversitySummaries,
   lmsHomeUrl,
   registerUniversity,
@@ -134,6 +136,68 @@ it("runs Spring from May to August at a school that also has a Winter term", () 
     "2027-08-20",
   ]);
   expect(running(school, "Winter 2027", "2027-02-10")).toBe(true);
+});
+
+it("offers UW Seattle through Canvas with its numeric 4.0 scale and quarters", () => {
+  const uw = getUniversity("washington");
+  expect(uw.id).toBe("washington");
+  if (uw.lms?.driver !== "canvas_lms") throw new Error("UW runs Canvas");
+  expect(() => registerUniversity(uw)).not.toThrow();
+  expect(isSessionLmsHomeUrl("https://canvas.uw.edu/?login_success=1", uw)).toBe(true);
+  expect(isSessionLmsHomeUrl("https://canvas.uw.edu/login/saml", uw)).toBe(false);
+  expect(listUniversitySummaries().find((u) => u.id === "washington")).toMatchObject({
+    drivers: ["canvas_lms"],
+    gpaMaximum: 4,
+    capabilities: { lms: true, timetable: false, officialGrades: false, degreeAudit: false },
+  });
+
+  // 4.0 to 0.7 in steps of 0.1, and 0.0. No letters, and nothing between.
+  const grades = Object.keys(uw.gradePoints);
+  expect(grades).toHaveLength(35);
+  expect([grades[0], grades[33], grades[34]]).toEqual(["4.0", "0.7", "0.0"]);
+  expect(grades.every((g) => uw.gradePoints[g] === Number(g))).toBe(true);
+  expect(universityLetterGrade(95, uw.id)).toBeNull();
+
+  // (3.7 × 5 + 2.4 × 5 + 0.7 × 3 + 0.0 × 2) / 15 = 2.17. The 0.0 counts in the GPA but earns no credit.
+  const planned = [
+    [5, "3.7"],
+    [5, "2.4"],
+    [3, "0.7"],
+    [2, "0.0"],
+    [3, "0.6"],
+    [3, "NS"],
+    [3, "CR"],
+  ] as const;
+  expect(
+    simulateCgpa(
+      [],
+      planned.map(([credits, expectedGrade]) => ({ credits, expectedGrade })),
+      uw.id,
+    ),
+  ).toMatchObject({
+    projectedGpa: 2.17,
+    projectedTotalCredits: 13,
+    unmappedGrades: ["0.6", "NS", "CR"],
+  });
+
+  // Spring quarter is over by late July, unlike at a school whose Spring runs May to August.
+  expect(["2027-04-10", "2027-07-20"].map((day) => running(uw, "Spring 2027", day))).toEqual([
+    true,
+    false,
+  ]);
+  expect(running(uw, "Autumn 2026", "2026-10-10")).toBe(true);
+
+  const courses = parseCanvasCourses(
+    ["MATH 126 A", "CSE 142 B", "E E 215 A"].map((course_code, i) => ({
+      id: i + 1,
+      course_code,
+      name: "Synthetic Course",
+      term: { name: "Winter 2027" },
+    })),
+    { ...uw.lms, universityId: uw.id },
+  );
+  expect(courses.map((c) => c.course.code)).toEqual(["MATH 126", "CSE 142", "E E 215 A"]);
+  expect(courses[0]?.tz).toBe("America/Los_Angeles");
 });
 
 it("leaves the grades and terms of the first seven schools as they were", () => {
